@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Itemized</title>
+<meta name="claude:search" content="A daily guessing game in the spirit of Wordle. A shop receipt prints one item at a time and you guess who or what it belongs to: a famous character, historical figure, animal, plant, landmark or thing tied to the date. Guess early for more points; each wrong guess halves the score. White paper receipt feeding out of a black printer on bright yellow.">
+<meta name="description" content="One receipt a day. Guess whose it is.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@500;700&family=Share+Tech+Mono&display=swap">
+<style>
+:root{--field:#ffd21f;--ink:#17150f;--paper:#fff;--red:#d81e1e;--case:#24221c;--lcd:#c9f29b;--mono:"Share Tech Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:var(--field);color:var(--ink);font:500 16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:8px}
+:focus-visible{outline:3px solid #1a5fff;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{overflow-x:clip;min-height:100%;max-width:520px;margin:auto;display:flex;flex-direction:column;padding:0 16px}
+header{display:flex;align-items:center;gap:4px;padding:10px 0 2px}
+h1{font:400 clamp(25px,7.4vw,36px)/1.05 "Bowlby One",Impact,sans-serif;margin:0 auto 0 0}
+header button{background:none;padding:0 9px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.lead{margin:0 0 14px}
+#paper{margin:auto 14px 0;background:var(--paper);padding:20px 16px 16px;font:16px/1.35 var(--mono);position:relative;box-shadow:5px 0 0 #0000001a;
+ clip-path:polygon(0 7px,2.5% 0,5% 7px,7.5% 0,10% 7px,12.5% 0,15% 7px,17.5% 0,20% 7px,22.5% 0,25% 7px,27.5% 0,30% 7px,32.5% 0,35% 7px,37.5% 0,40% 7px,42.5% 0,45% 7px,47.5% 0,50% 7px,52.5% 0,55% 7px,57.5% 0,60% 7px,62.5% 0,65% 7px,67.5% 0,70% 7px,72.5% 0,75% 7px,77.5% 0,80% 7px,82.5% 0,85% 7px,87.5% 0,90% 7px,92.5% 0,95% 7px,97.5% 0,100% 7px,100% 100%,0 100%)}
+.shop{text-align:center;border-bottom:2px dashed;padding-bottom:10px;margin-bottom:6px}
+.shop b{display:block;font-size:20px;line-height:1.2}
+.cust{display:flex;justify-content:space-between;gap:12px;padding:2px 0}
+#items{list-style:none;margin:6px 0 0;padding:0}
+#items li{display:grid;grid-template-rows:1fr}
+#items li>div{overflow:hidden}
+#items li.new{animation:feed .55s steps(9) both}
+@keyframes feed{from{grid-template-rows:0fr}to{grid-template-rows:1fr}}
+.row{display:grid;grid-template-columns:minmax(3.6ch,auto) 1fr auto;gap:0 6px;padding:5px 0}
+.row span:last-child{text-align:right}
+.why{margin:-2px 0 6px 37px;font:500 14px/1.4 Figtree,sans-serif;color:#55503f}
+.void{color:var(--red);padding:0 0 5px 37px}.void s{text-decoration-thickness:2px}
+#tot{border-top:2px dashed;margin-top:8px;padding-top:8px;display:flex;justify-content:space-between;font-size:19px}
+#stamp{margin:12px auto 2px;width:max-content;max-width:100%;color:var(--red);border:4px solid;border-radius:6px;padding:6px 14px;text-align:center;font:400 21px/1.15 "Bowlby One",Impact,sans-serif;transform:rotate(-4deg)}
+#why-now{margin:14px 0 0;text-align:center;font:500 15px/1.4 Figtree,sans-serif}
+#stamp.new{animation:thud .3s ease-in both}
+@keyframes thud{from{transform:rotate(-14deg) scale(2);opacity:0}}
+#stamp small{display:block;font:15px/1.3 var(--mono)}
+</style>
+<div id="app">
+<header><h1>Itemized</h1><button id="b-how">Rules</button><button id="b-stats">Stats</button><button id="b-all">All</button></header>
+<p class="lead" id="lead">Whose receipt is this? The sooner you guess, the more it pays.</p>
+
+<section id="paper" aria-label="Receipt">
+ <div class="shop"><b id="store"></b><span id="when"></span></div>
+ <div class="cust"><span>Customer</span><b id="cust">?????</b></div>
+ <div class="cust"><span>Type</span><span id="cat"></span></div>
+ <ol id="items" aria-live="polite"></ol>
+ <div id="tot" hidden><span>Total</span><span id="sum"></span></div>
+ <div id="stamp" hidden></div>
+ <p id="why-now" hidden></p>
+</section>
+
+<style>
+#printer{position:sticky;bottom:0;z-index:2;background:var(--case);color:#fff;border-radius:14px 14px 0 0;padding:0 14px max(14px,env(safe-area-inset-bottom));margin:0 -4px}
+#printer::before{content:"";display:block;height:9px;margin:0 2px 12px;background:#000;border-radius:0 0 6px 6px;border-bottom:2px solid #56524470}
+.lcd{background:var(--lcd);color:#1c2b0c;border-radius:6px;padding:7px 12px;font:16px/1.25 var(--mono);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lcd b{font-size:32px;line-height:1;font-weight:400;white-space:nowrap}
+.pips{display:flex;gap:4px;margin-top:4px}.pips i{width:14px;height:7px;border:1.5px solid #1c2b0c}.pips i.on{background:#1c2b0c}
+form{display:flex;gap:8px;margin-top:10px;position:relative}
+#guess{flex:1;height:48px;border:0;border-radius:8px;background:#fff;color:var(--ink);padding:0 14px;font-size:17px}
+#guess:disabled{background:#6a665a;color:#fff;opacity:1}#guess:disabled::placeholder{color:#fff;opacity:1}
+.go{background:var(--field);color:var(--ink);font-weight:700;padding:0 18px;height:48px}
+.go:disabled{background:#4a473d;color:#a9a594;cursor:default}
+.next{width:100%;margin-top:8px;background:#fff;color:var(--ink);font-weight:700;padding:8px 10px}
+#note{margin:8px 0 0;font-size:14px;color:#ffd9d2;min-height:0}#note:empty{display:none}
+#sug{position:absolute;left:0;right:0;bottom:54px;margin:0;max-height:252px;overflow-y:auto;overscroll-behavior:contain;padding:4px;list-style:none;background:#fff;color:var(--ink);border-radius:8px;box-shadow:0 0 0 2px var(--ink)}
+#sug li{padding:10px 12px;border-radius:5px;cursor:pointer}#sug li[aria-selected=true],#sug li:hover{background:var(--field)}
+.done p{margin:10px 0 0;font-size:15px}.pair{display:flex;gap:8px;margin-top:10px}.pair button{flex:1;margin:0}
+#copybox{width:100%;height:120px;margin-top:8px;font:15px/1.3 var(--mono);border-radius:8px;padding:8px}
+</style>
+<section id="printer" aria-label="Your guess">
+ <div class="lcd"><div><span id="l1"></span><div class="pips" id="pips"></div></div><b id="pts"></b></div>
+ <div id="play">
+  <form id="f" autocomplete="off">
+   <ul id="sug" role="listbox" aria-label="Matching names" hidden></ul>
+   <input id="guess" type="text" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" aria-label="Your guess" autocapitalize="words" spellcheck="false" enterkeyhint="go">
+   <button class="go" id="go">Guess</button>
+  </form>
+  <p id="note" role="status"></p>
+  <button class="next" id="next"></button>
+ </div>
+ <div class="done" id="over" hidden>
+  <p id="msg"></p>
+  <div class="pair"><button class="go" id="share">Copy result</button><button class="next" id="again">Try another</button></div>
+  <button class="next" id="replay">Play this one again</button>
+  <textarea id="copybox" readonly hidden aria-label="Your result, ready to copy"></textarea>
+ </div>
+</section>
+</div>
+
+<style>
+dialog{border:0;padding:22px 20px;width:min(440px,calc(100% - 32px));max-height:86%;background:#fff;color:var(--ink);border-radius:12px}
+dialog::backdrop{background:#17150fb0}
+dialog h2{font:400 25px/1.1 "Bowlby One",Impact,sans-serif;margin:0 0 12px}
+dialog p{margin:0 0 10px}
+dialog .x{width:100%;background:var(--ink);color:#fff;font-weight:700;margin-top:12px}
+.lad{display:grid;gap:4px;margin:12px 0;font:15px/1 var(--mono)}
+.lad div{display:grid;grid-template-columns:4.5em 1fr;align-items:center;gap:8px}
+.lad i{display:block;background:var(--field);height:22px;padding:4px 7px;font-style:normal;min-width:3.4em}
+.nums{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:6px 0 4px}.nums b{display:block;font:400 32px/1.1 "Bowlby One",Impact,sans-serif}
+#list{display:grid;gap:6px}#list button{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--field);padding:8px 14px;font-weight:700;text-align:left}
+#wipe,#lock{width:100%;margin-top:12px;background:#fff;color:var(--red);font-weight:700;border:2px solid}#lock{color:var(--ink);margin-top:8px}
+#code{width:100%;height:48px;border:2px solid var(--ink);border-radius:8px;padding:0 14px;font-size:17px;margin:0}#pf{display:block;margin:0}#pf .go{width:100%;margin-top:10px}#bad{color:var(--red);margin:8px 0 0;min-height:1.45em}
+#list h3{margin:10px 0 0;font:700 16px/1.3 Figtree,sans-serif}#list h3:first-child{margin-top:0}
+#list span{font:15px var(--mono);text-align:right}
+</style>
+<dialog id="d-how"><h2>How to play</h2>
+<p>A receipt prints one item at a time, from vague to obvious. Work out who or what it belongs to.</p>
+<p>You get one guess per item. Here is what a right guess pays:</p>
+<div class="lad" id="lad"></div>
+<p><b>Each wrong guess cuts your score in half.</b> Miss once, then get it on item 3, and you score 300.</p>
+<p>There is a new receipt every day at midnight. It could be a character, a real person, an animal, a plant, a landmark or a thing, and it always ties in with the date.</p><button class="x">Got it</button></dialog>
+<dialog id="d-stats"><h2>Your stats</h2><div class="nums" id="nums"></div><p>Only daily receipts count. Stats are saved in this browser.</p><button class="x">Close</button></dialog>
+<dialog id="d-all"><h2>All receipts</h2><p>Tester mode is on, so you can play ahead. Only today's receipt counts toward your stats.</p><div id="list"></div><button id="wipe">Reset everything</button><button id="lock">Lock and view as a player</button><button class="x">Close</button></dialog>
+
+<dialog id="d-pass"><h2>Play again?</h2><p>Everyone gets one try a day. Testers can enter the passcode to replay.</p><form id="pf" autocomplete="off"><input id="code" type="text" aria-label="Tester passcode" placeholder="Passcode" autocapitalize="none" autocomplete="off" spellcheck="false"><p id="bad" role="status"></p><button class="go">Unlock</button></form><button class="x">Cancel</button></dialog>
+
+<script src="names.js"></script>
+<script src="receipts.js"></script>
+<script>
+{
+// ---- Settings you may want to change ----
+const LAUNCH=[2026,12,31];                       // the day of receipt #1 (year, month, day)
+// SHA-256 of the lowercase tester passcode. It unlocks replay, All 7 and reset. To change it: printf newcode | sha256sum
+const PASS='d3ba05945ead0214d187cc0b52da7bb4149e50104cf0669ea17274c7fec72965';
+const POINTS=[1000,800,600,450,300,200,100];     // what a right guess pays after each item
+// -----------------------------------------
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const R=RECEIPTS.map(s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob([...s].reverse().join('')),c=>c.charCodeAt(0)))));
+const mem={},store={get(k){try{return JSON.parse(localStorage.getItem('itemized:'+k))}catch{return mem[k]||null}},set(k,v){mem[k]=v;try{localStorage.setItem('itemized:'+k,JSON.stringify(v))}catch{}}};
+const EXTRA=R.map((x,i)=>x.date?-1:i).filter(i=>i>=0);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const nice=(t,o={month:'long',day:'numeric'})=>{const[a,b,c]=t.split('-');return new Date(a,b-1,c).toLocaleDateString('en-US',o)};
+// Today's receipt: the one dated today, or an undated one if we have run out.
+const todayIdx=()=>{const i=R.findIndex(x=>x.date===iso(new Date()));return i>=0?i:EXTRA[(today-1)%EXTRA.length]};
+const dayNo=()=>{const d=new Date();return Math.max(1,Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(LAUNCH[0],LAUNCH[1]-1,LAUNCH[2]))/864e5)+1)};
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g,'').replace(/^the /,'').replace(/\s+/g,' ').trim();
+const money=v=>typeof v==='string'?v:(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+let today=dayNo(),idx,key,r,s,sel=-1;            // s = {shown, wrong:[{at,name}], done, won, score}
+
+const wrongs=()=>s.wrong.length,worth=n=>Math.round(POINTS[n-1]/2**wrongs());
+const save=()=>store.set(key,s);
+const isDaily=()=>key==='daily:'+today;
+
+function open(i,daily){
+  idx=i;r=R[i];key=daily?'daily:'+today:'test:'+i;
+  s=store.get(key)||{shown:1,wrong:[],done:false,won:false,score:0};
+  $('guess').value=s.draft||'';$('note').textContent='';$('copybox').hidden=true;
+  draw(s.shown===1&&!s.done?'item':'');
+}
+function draw(fresh){
+  $('store').textContent=r.store;$('cat').textContent=r.category;
+  const d=new Date();
+  $('lead').textContent=r.date?`Whose receipt is this? Hint: it ties in with ${isDaily()?"today's date":nice(r.date)}.`:'Whose receipt is this? The sooner you guess, the more it pays.';
+  $('why-now').textContent=s.done&&r.today?r.today:'';$('why-now').hidden=!(s.done&&r.today);
+  $('when').textContent=isDaily()?'No. '+today+'  '+d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'}):(r.date?'Preview: '+nice(r.date):'Category sample');
+  $('cust').textContent=s.done?r.answer:'?????';
+  $('items').innerHTML=r.items.slice(0,s.done?7:s.shown).map(([q,t,p,why],i)=>{
+    const w=s.wrong.find(x=>x.at===i+1);
+    return `<li class="${fresh==='item'&&i===s.shown-1?'new':''}"><div><div class="row"><span>${esc(q)}</span><span>${esc(t)}</span><span>${esc(money(p))}</span></div>${w?`<div class="void">Not <s>${esc(w.name)}</s></div>`:''}${s.done?`<p class="why">${esc(why)}</p>`:''}</div></li>`}).join('');
+  $('tot').hidden=!s.done;$('stamp').hidden=!s.done;$('stamp').className=fresh==='end'?'new':'';
+  if(s.done){
+    $('sum').textContent=money(r.items.reduce((a,x)=>a+(typeof x[2]==='number'?x[2]:0),0));
+    $('stamp').innerHTML=`<small>${s.won?'You got it':'It was'}</small>${esc(r.answer)}<small>${s.won?`${s.score} points, solved on item ${s.shown}`:'Unsolved, 0 points'}</small>`;
+  }
+  $('pips').innerHTML=POINTS.map((_,i)=>`<i class="${i<s.shown?'on':''}"></i>`).join('');
+  $('play').hidden=s.done;$('over').hidden=!s.done;
+  if(s.done){
+    $('l1').textContent=s.won?'Final score':'No sale';$('pts').textContent=s.score;
+    $('again').textContent=isDaily()?'Try another':"Pick another";
+    tick();
+  }else{
+    const used=s.wrong.some(x=>x.at===s.shown),last=s.shown===7;
+    $('l1').textContent=used?'Wrong. Score halved':wrongs()?`Guess now for (halved x${wrongs()})`:'Guess now for';
+    $('pts').textContent=used?worth(s.shown+1):worth(s.shown);
+    if(used)$('l1').textContent='Wrong, so halved. Next item:';
+    $('guess').disabled=$('go').disabled=used;
+    $('guess').placeholder=used?'Print an item to guess again':'Who or what is it?';
+    $('next').textContent=last?'Give up and show the answer':used?'Print next item':`Print next item (drops to ${worth(s.shown+1)})`;
+  }
+}
+function finish(won){s.done=true;s.won=won;s.score=won?worth(s.shown):0;delete s.draft;save();closeSug();$('guess').blur();draw('end');$('stamp').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function down(){scrollTo({top:document.documentElement.scrollHeight})}
+
+$('next').onclick=()=>{
+  if(s.done)return;
+  if(s.shown===7)return finish(false);
+  s.shown++;save();$('note').textContent='';draw('item');down();setTimeout(down,600);
+};
+$('f').onsubmit=e=>{
+  e.preventDefault();if(s.done||$('guess').disabled)return;
+  if(sel>=0&&!$('sug').hidden)return pick(sel);
+  const v=norm($('guess').value);if(!v){$('note').textContent='Type a name first.';return}
+  const right=[r.answer,...r.also].some(a=>norm(a)===v);
+  const name=right?r.answer:NAMES[r.category].find(n=>norm(n)===v);
+  if(!name){$('note').textContent="That name isn't on the list. Pick one of the suggestions. No points lost.";return}
+  if(right)return finish(true);
+  if(s.wrong.some(x=>x.name===name)){$('note').textContent='You already tried that one. No points lost.';return}
+  s.wrong.push({at:s.shown,name});delete s.draft;$('guess').value='';closeSug();$('note').textContent='';
+  if(s.shown===7)return finish(false);
+  save();draw();down();
+};
+// suggestions
+let opts=[];
+function closeSug(){$('sug').hidden=true;sel=-1;$('guess').setAttribute('aria-expanded','false');$('guess').removeAttribute('aria-activedescendant')}
+function showSug(){
+  const v=norm($('guess').value);sel=-1;
+  opts=v.length<2?[]:NAMES[r.category].filter(n=>(' '+norm(n)).includes(' '+v)).sort((a,b)=>norm(b).startsWith(v)-norm(a).startsWith(v)).slice(0,12);
+  if(!opts.length||(opts.length===1&&norm(opts[0])===v))return closeSug();
+  $('sug').innerHTML=opts.map((o,i)=>`<li role="option" id="o${i}" aria-selected="false">${esc(o)}</li>`).join('');
+  $('sug').hidden=false;$('sug').scrollTop=0;$('guess').setAttribute('aria-expanded','true');
+}
+function pick(i){$('guess').value=s.draft=opts[i];save();closeSug();$('guess').focus()}
+$('guess').oninput=()=>{s.draft=$('guess').value;save();$('note').textContent='';showSug()};
+$('guess').onkeydown=e=>{
+  if($('sug').hidden)return;
+  if(e.key==='Escape')return closeSug();
+  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+  e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:-1)+opts.length)%opts.length;
+  [...$('sug').children].forEach((l,i)=>{l.setAttribute('aria-selected',i===sel);if(i===sel)l.scrollIntoView({block:'nearest'})});$('guess').setAttribute('aria-activedescendant','o'+sel);
+};
+$('guess').onblur=()=>setTimeout(()=>document.activeElement!==$('guess')&&closeSug(),150);
+$('sug').onmousedown=e=>e.preventDefault();          // keeps the keyboard open while choosing
+$('sug').onclick=e=>{const l=e.target.closest('li');if(l)pick([...$('sug').children].indexOf(l))};
+// result
+function result(){
+  const line=Array.from({length:s.shown},(_,i)=>s.won&&i===s.shown-1?'🟩':s.wrong.some(x=>x.at===i+1)?'🟥':'⬜').join('');
+  const web=/^https?:$/.test(location.protocol)&&/github\.io$|itemized/.test(location.hostname)?'\n'+location.origin+location.pathname:'';
+  return `Itemized ${isDaily()?'#'+today:'preview'} 🧾\n${r.category}\n${line}\n${s.won?'Total: '+s.score+' points':'Unsolved: 0 points'}${web}`;
+}
+$('share').onclick=async()=>{
+  const t=result();
+  try{await navigator.clipboard.writeText(t);$('share').textContent='Copied';setTimeout(()=>$('share').textContent='Copy result',1600)}
+  catch{const c=$('copybox');c.value=t;c.hidden=false;c.focus();c.select()}
+};
+function tick(){
+  if(!s.done)return;
+  const n=new Date(),m=Math.ceil((new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n)/6e4);
+  $('msg').textContent=isDaily()?`Next receipt in ${Math.floor(m/60)}h ${m%60}m.`:"Preview. This one doesn't count toward your stats.";
+}
+setInterval(()=>{if(dayNo()!==today){today=dayNo();open(todayIdx(),true)}else tick()},2e4);
+// dialogs
+document.querySelectorAll('dialog').forEach(d=>d.onclick=e=>{if(e.target===d||e.target.className==='x')d.close()});
+$('lad').innerHTML=POINTS.map((p,i)=>`<div><span>Item ${i+1}</span><i style="width:${p/10}%">${p}</i></div>`).join('');
+$('b-how').onclick=()=>$('d-how').showModal();
+$('b-stats').onclick=()=>{
+  const g=[];for(let n=1;n<=today;n++){const x=store.get('daily:'+n);g.push(x&&x.done?x:null)}
+  const p=g.filter(Boolean),w=p.filter(x=>x.won);let k=g.length-1,st=0;if(!g[k])k--;while(k>=0&&g[k]){st++;k--}
+  $('nums').innerHTML=[[p.length,'played'],[w.length,'solved'],[st,'day streak'],[p.length?Math.round(p.reduce((a,x)=>a+x.score,0)/p.length):0,'average score']].map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('');
+  $('d-stats').showModal();
+};
+$('again').onclick=$('b-all').onclick=()=>{
+  const t=todayIdx(),item=(x,i)=>{const q=store.get(i===t?'daily:'+today:'test:'+i);return `<button data-i="${i}">${esc(x.date?nice(x.date,{month:'short',day:'numeric'})+(i===t?' (today)':''):x.category)}<span>${x.date?esc(x.category)+', ':''}${q&&q.done?q.score+' pts':q&&(q.shown>1||q.wrong.length)?'started':'new'}</span></button>`};
+  $('list').innerHTML='<h3>Daily</h3>'+R.map((x,i)=>x.date?item(x,i):'').join('')+'<h3>By category</h3>'+R.map((x,i)=>x.date?'':item(x,i)).join('');
+  $('d-all').showModal();
+};
+const replay=()=>{store.set(key,null);open(idx,isDaily());scrollTo(0,0)};
+const tester=()=>store.get('tester')===PASS;
+const lockUI=()=>{for(const i of['b-all','again'])$(i).hidden=!tester()};
+$('replay').onclick=()=>{if(tester())return replay();$('code').value='';$('bad').textContent='';$('d-pass').showModal()};
+$('pf').onsubmit=async e=>{
+  e.preventDefault();
+  const v=$('code').value.trim().toLowerCase();if(!v)return;
+  const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  if(h!==PASS){$('bad').textContent="That's not the passcode.";$('code').select();return}
+  store.set('tester',PASS);lockUI();$('d-pass').close();replay();
+};
+$('lock').onclick=()=>{store.set('tester',null);lockUI();$('d-all').close();open(todayIdx(),true);scrollTo(0,0)};
+$('wipe').onclick=()=>{
+  const keep=tester();for(const k in mem)delete mem[k];
+  try{Object.keys(localStorage).filter(k=>k.startsWith('itemized:')).forEach(k=>localStorage.removeItem(k))}catch{}
+  if(keep)store.set('tester',PASS);
+  $('d-all').close();open(todayIdx(),true);scrollTo(0,0);
+};
+lockUI();
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;$('d-all').close();open(i,i===todayIdx());scrollTo(0,0)};
+open(todayIdx(),true);
+}
+</script>
+</body>
+</html>
