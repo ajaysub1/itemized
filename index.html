@@ -23,9 +23,10 @@ button{cursor:pointer;min-height:44px;border:0;border-radius:8px}
 <body>
 <style>
 #app{overflow-x:clip;min-height:100%;max-width:520px;margin:auto;display:flex;flex-direction:column;padding:0 16px}
-header{display:flex;align-items:center;gap:4px;padding:10px 0 2px}
-h1{font:400 clamp(25px,7.4vw,36px)/1.05 "Bowlby One",Impact,sans-serif;margin:0 auto 0 0}
-header button{background:none;padding:0 9px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;padding:10px 0 2px}
+h1{font:400 clamp(25px,7.4vw,36px)/1.05 "Bowlby One",Impact,sans-serif;margin:0 auto 0 0;flex:none}
+header button{background:none;padding:0 7px;white-space:nowrap;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:440px){h1{flex:1 0 100%;font-size:34px}header button{padding:0 16px 0 0}}
 .lead{margin:0 0 14px}
 #paper{margin:auto 14px 0;background:var(--paper);padding:20px 16px 16px;font:16px/1.35 var(--mono);position:relative;box-shadow:5px 0 0 #0000001a;
  clip-path:polygon(0 7px,2.5% 0,5% 7px,7.5% 0,10% 7px,12.5% 0,15% 7px,17.5% 0,20% 7px,22.5% 0,25% 7px,27.5% 0,30% 7px,32.5% 0,35% 7px,37.5% 0,40% 7px,42.5% 0,45% 7px,47.5% 0,50% 7px,52.5% 0,55% 7px,57.5% 0,60% 7px,62.5% 0,65% 7px,67.5% 0,70% 7px,72.5% 0,75% 7px,77.5% 0,80% 7px,82.5% 0,85% 7px,87.5% 0,90% 7px,92.5% 0,95% 7px,97.5% 0,100% 7px,100% 100%,0 100%)}
@@ -49,7 +50,7 @@ header button{background:none;padding:0 9px;font-weight:700;text-decoration:unde
 #stamp small{display:block;font:15px/1.3 var(--mono)}
 </style>
 <div id="app">
-<header><h1>Itemized</h1><button id="b-how">Rules</button><button id="b-stats">Stats</button><button id="b-all">All</button></header>
+<header><h1>Itemized</h1><button id="b-how">Rules</button><button id="b-stats">Stats</button><button id="b-all">All games</button></header>
 <p class="lead" id="lead">Whose receipt is this? The sooner you guess, the more it pays.</p>
 
 <section id="paper" aria-label="Receipt">
@@ -93,7 +94,7 @@ form{display:flex;gap:8px;margin-top:10px;position:relative}
  </div>
  <div class="done" id="over" hidden>
   <p id="msg"></p>
-  <div class="pair"><button class="go" id="share">Copy result</button><button class="next" id="again">Try another</button></div>
+  <div class="pair"><button class="go" id="share">Copy result</button><button class="next" id="again">More games</button></div>
   <button class="next" id="replay">Play this one again</button>
   <textarea id="copybox" readonly hidden aria-label="Your result, ready to copy"></textarea>
  </div>
@@ -123,9 +124,9 @@ dialog .x{width:100%;background:var(--ink);color:#fff;font-weight:700;margin-top
 <p><b>Each wrong guess cuts your score in half.</b> Miss once, then get it on item 3, and you score 300.</p>
 <p>There is a new receipt every day at midnight. It could be a character, a real person, an animal, a plant, a landmark or a thing, and it always ties in with the date.</p><button class="x">Got it</button></dialog>
 <dialog id="d-stats"><h2>Your stats</h2><div class="nums" id="nums"></div><p>Only daily receipts count. Stats are saved in this browser.</p><button class="x">Close</button></dialog>
-<dialog id="d-all"><h2>All receipts</h2><p>Tester mode is on, so you can play ahead. Only today's receipt counts toward your stats.</p><div id="list"></div><button id="wipe">Reset everything</button><button id="lock">Lock and view as a player</button><button class="x">Close</button></dialog>
+<dialog id="d-all"><h2>All games</h2><p id="all-note"></p><div id="list"></div><button id="wipe">Reset everything</button><button id="lock">Lock and view as a player</button><button class="x">Close</button></dialog>
 
-<dialog id="d-pass"><h2>Play again?</h2><p>Everyone gets one try a day. Testers can enter the passcode to replay.</p><form id="pf" autocomplete="off"><input id="code" type="text" aria-label="Tester passcode" placeholder="Passcode" autocapitalize="none" autocomplete="off" spellcheck="false"><p id="bad" role="status"></p><button class="go">Unlock</button></form><button class="x">Cancel</button></dialog>
+<dialog id="d-pass"><h2>Play again?</h2><p>Everyone gets one try per receipt. Testers can enter the passcode to replay.</p><form id="pf" autocomplete="off"><input id="code" type="text" aria-label="Tester passcode" placeholder="Passcode" autocapitalize="none" autocomplete="off" spellcheck="false"><p id="bad" role="status"></p><button class="go">Unlock</button></form><button class="x">Cancel</button></dialog>
 
 <script src="names.js"></script>
 <script src="receipts.js"></script>
@@ -133,7 +134,7 @@ dialog .x{width:100%;background:var(--ink);color:#fff;font-weight:700;margin-top
 {
 // ---- Settings you may want to change ----
 const LAUNCH=[2026,12,31];                       // the day of receipt #1 (year, month, day)
-// SHA-256 of the lowercase tester passcode. It unlocks replay, All 7 and reset. To change it: printf newcode | sha256sum
+// SHA-256 of the lowercase tester passcode. It unlocks replay, upcoming dailies and reset. To change it: printf newcode | sha256sum
 const PASS='d3ba05945ead0214d187cc0b52da7bb4149e50104cf0669ea17274c7fec72965';
 const POINTS=[1000,800,600,450,300,200,100];     // what a right guess pays after each item
 // -----------------------------------------
@@ -141,6 +142,8 @@ const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#
 const R=RECEIPTS.map(s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob([...s].reverse().join('')),c=>c.charCodeAt(0)))));
 const mem={},store={get(k){try{return JSON.parse(localStorage.getItem('itemized:'+k))}catch{return mem[k]||null}},set(k,v){mem[k]=v;try{localStorage.setItem('itemized:'+k,JSON.stringify(v))}catch{}}};
 const EXTRA=R.map((x,i)=>x.date?-1:i).filter(i=>i>=0);
+// Category games are numbered when a category has more than one.
+const label=i=>{const c=R[i].category,g=EXTRA.filter(j=>R[j].category===c);return g.length>1?c+' '+(g.indexOf(i)+1):c};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const nice=(t,o={month:'long',day:'numeric'})=>{const[a,b,c]=t.split('-');return new Date(a,b-1,c).toLocaleDateString('en-US',o)};
 // Today's receipt: the one dated today, or an undated one if we have run out.
@@ -165,7 +168,7 @@ function draw(fresh){
   const d=new Date();
   $('lead').textContent=r.date?`Whose receipt is this? Hint: it ties in with ${isDaily()?"today's date":nice(r.date)}.`:'Whose receipt is this? The sooner you guess, the more it pays.';
   $('why-now').textContent=s.done&&r.today?r.today:'';$('why-now').hidden=!(s.done&&r.today);
-  $('when').textContent=isDaily()?'No. '+today+'  '+d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'}):(r.date?'Preview: '+nice(r.date):'Category sample');
+  $('when').textContent=isDaily()?'No. '+today+'  '+d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'}):(r.date?'Preview: '+nice(r.date):'Category game');
   $('cust').textContent=s.done?r.answer:'?????';
   $('items').innerHTML=r.items.slice(0,s.done?7:s.shown).map(([q,t,p,why],i)=>{
     const w=s.wrong.find(x=>x.at===i+1);
@@ -179,7 +182,6 @@ function draw(fresh){
   $('play').hidden=s.done;$('over').hidden=!s.done;
   if(s.done){
     $('l1').textContent=s.won?'Final score':'No sale';$('pts').textContent=s.score;
-    $('again').textContent=isDaily()?'Try another':"Pick another";
     tick();
   }else{
     const used=s.wrong.some(x=>x.at===s.shown),last=s.shown===7;
@@ -238,7 +240,7 @@ $('sug').onclick=e=>{const l=e.target.closest('li');if(l)pick([...$('sug').child
 function result(){
   const line=Array.from({length:s.shown},(_,i)=>s.won&&i===s.shown-1?'🟩':s.wrong.some(x=>x.at===i+1)?'🟥':'⬜').join('');
   const web=/^https?:$/.test(location.protocol)&&/github\.io$|itemized/.test(location.hostname)?'\n'+location.origin+location.pathname:'';
-  return `Itemized ${isDaily()?'#'+today:'preview'} 🧾\n${r.category}\n${line}\n${s.won?'Total: '+s.score+' points':'Unsolved: 0 points'}${web}`;
+  return `Itemized ${isDaily()?'#'+today:r.date?'preview':label(idx)} 🧾\n${isDaily()||r.date?r.category+'\n':''}${line}\n${s.won?'Total: '+s.score+' points':'Unsolved: 0 points'}${web}`;
 }
 $('share').onclick=async()=>{
   const t=result();
@@ -248,7 +250,7 @@ $('share').onclick=async()=>{
 function tick(){
   if(!s.done)return;
   const n=new Date(),m=Math.ceil((new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n)/6e4);
-  $('msg').textContent=isDaily()?`Next receipt in ${Math.floor(m/60)}h ${m%60}m.`:"Preview. This one doesn't count toward your stats.";
+  $('msg').textContent=isDaily()?`Next receipt in ${Math.floor(m/60)}h ${m%60}m.`:"This one doesn't count toward your stats.";
 }
 setInterval(()=>{if(dayNo()!==today){today=dayNo();open(todayIdx(),true)}else tick()},2e4);
 // dialogs
@@ -262,13 +264,15 @@ $('b-stats').onclick=()=>{
   $('d-stats').showModal();
 };
 $('again').onclick=$('b-all').onclick=()=>{
-  const t=todayIdx(),item=(x,i)=>{const q=store.get(i===t?'daily:'+today:'test:'+i);return `<button data-i="${i}">${esc(x.date?nice(x.date,{month:'short',day:'numeric'})+(i===t?' (today)':''):x.category)}<span>${x.date?esc(x.category)+', ':''}${q&&q.done?q.score+' pts':q&&(q.shown>1||q.wrong.length)?'started':'new'}</span></button>`};
-  $('list').innerHTML='<h3>Daily</h3>'+R.map((x,i)=>x.date?item(x,i):'').join('')+'<h3>By category</h3>'+R.map((x,i)=>x.date?'':item(x,i)).join('');
+  const t=todayIdx(),item=(x,i)=>{const q=store.get(i===t?'daily:'+today:'test:'+i);return `<button data-i="${i}">${esc(x.date?nice(x.date,{month:'short',day:'numeric'})+(i===t?' (today)':''):label(i)+(i===t?' (today)':''))}<span>${x.date?esc(x.category)+', ':''}${q&&q.done?q.score+' pts':q&&(q.shown>1||q.wrong.length)?'started':'new'}</span></button>`};
+  // Players see today's receipt and the category games. Only testers see other dates.
+  $('all-note').textContent=tester()?"Tester mode is on, so you can see upcoming dailies. Only today's receipt counts toward your stats.":"Play each one once. Only the daily receipt counts toward your stats.";
+  $('list').innerHTML='<h3>Daily</h3>'+R.map((x,i)=>i===t||x.date&&tester()?item(x,i):'').join('')+'<h3>By category</h3>'+EXTRA.filter(i=>i!==t).map(i=>item(R[i],i)).join('');
   $('d-all').showModal();
 };
 const replay=()=>{store.set(key,null);open(idx,isDaily());scrollTo(0,0)};
 const tester=()=>store.get('tester')===PASS;
-const lockUI=()=>{for(const i of['b-all','again'])$(i).hidden=!tester()};
+const lockUI=()=>{for(const i of['wipe','lock'])$(i).hidden=!tester()};
 $('replay').onclick=()=>{if(tester())return replay();$('code').value='';$('bad').textContent='';$('d-pass').showModal()};
 $('pf').onsubmit=async e=>{
   e.preventDefault();
